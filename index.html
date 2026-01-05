@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải pháp Nhà máy Thông minh - Smart Industrial</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM (Production) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fade-up { animation: fadeUp 0.8s ease-out forwards; opacity: 0; transform: translateY(20px); }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+        .bg-grid-pattern {
+            background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- ZERO DEPENDENCY INLINE ICONS ---
+        // Hệ thống icon tự định nghĩa, không phụ thuộc thư viện ngoài
+        const IconBase = ({ children, className, size = 24, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                {children}
+            </svg>
+        );
+
+        const Icons = {
+            ShieldCheck: (p) => <IconBase {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></IconBase>,
+            Trash2: (p) => <IconBase {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></IconBase>,
+            Factory: (p) => <IconBase {...p}><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></IconBase>,
+            ArrowRight: (p) => <IconBase {...p}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>,
+            CheckCircle2: (p) => <IconBase {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>,
+            BarChart3: (p) => <IconBase {...p}><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></IconBase>,
+            FileCheck: (p) => <IconBase {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></IconBase>,
+            Truck: (p) => <IconBase {...p}><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5"/><path d="M14 17h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></IconBase>,
+            Utensils: (p) => <IconBase {...p}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></IconBase>,
+            Car: (p) => <IconBase {...p}><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17h2"/><path d="M15 17h2"/></IconBase>,
+            ScanFace: (p) => <IconBase {...p}><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></IconBase>,
+            AlertTriangle: (p) => <IconBase {...p}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></IconBase>,
+            Plus: (p) => <IconBase {...p}><path d="M5 12h14"/><path d="M12 5v14"/></IconBase>
+        };
+
+        const { ShieldCheck, Trash2, Factory, ArrowRight, CheckCircle2, BarChart3, FileCheck, Truck, Utensils, Car, ScanFace, AlertTriangle, Plus } = Icons;
+
+        // --- COMPONENT: HERO SECTION ---
+        const Hero = () => (
+            <div className="relative bg-slate-900 text-white overflow-hidden">
+                <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80')] bg-cover bg-center"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/90 to-transparent"></div>
+                <div className="max-w-7xl mx-auto px-6 py-24 relative z-10">
+                    <div className="max-w-2xl animate-fade-up">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-300 text-sm font-semibold mb-6">
+                            <Factory size={16} /> Giải pháp dành riêng cho Khối Nhà máy & KCN
+                        </div>
+                        <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
+                            Vận Hành Thông Minh <br/>
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">An Ninh & Môi Trường</span>
+                        </h1>
+                        <p className="text-lg text-slate-300 mb-8 leading-relaxed">
+                            Nền tảng số hóa toàn diện giúp Ban quản lý Khu công nghiệp và Nhà máy kiểm soát chặt chẽ an ninh, tối ưu quy trình xử lý rác thải và sẵn sàng mở rộng cho tương lai.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-4">
+                            <button className="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                                Đăng ký Demo <ArrowRight size={20}/>
+                            </button>
+                            <button className="px-8 py-4 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl font-bold transition-all">
+                                Xem tài liệu kỹ thuật
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- COMPONENT: KEY FEATURE (SECURITY) ---
+        const FeatureSecurity = () => (
+            <div className="py-20 bg-white">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="grid md:grid-cols-2 gap-16 items-center">
+                        <div className="order-2 md:order-1 relative">
+                            <div className="absolute -inset-4 bg-blue-100 rounded-3xl transform -rotate-2"></div>
+                            <div className="relative bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-700">
+                                {/* Mock UI: Security Dashboard */}
+                                <div className="flex justify-between items-center mb-6 border-b border-slate-700 pb-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-blue-600 rounded-lg"><ShieldCheck className="text-white" size={20}/></div>
+                                        <div><h3 className="text-white font-bold">Trung tâm An Ninh</h3><p className="text-slate-400 text-xs">Trạng thái: Hoạt động bình thường</p></div>
+                                    </div>
+                                    <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 text-xs rounded font-mono">LIVE</span>
+                                </div>
+                                <div className="space-y-3">
+                                    <div className="p-3 bg-slate-800 rounded-lg flex items-center justify-between border-l-4 border-emerald-500">
+                                        <div><p className="text-slate-300 text-sm font-medium">Tuần tra Kho A</p><p className="text-slate-500 text-xs">Bảo vệ: Nguyễn Văn A</p></div>
+                                        <span className="text-emerald-400 text-xs">Đúng lộ trình</span>
+                                    </div>
+                                    <div className="p-3 bg-slate-800 rounded-lg flex items-center justify-between border-l-4 border-amber-500">
+                                        <div><p className="text-slate-300 text-sm font-medium">Cảnh báo Cổng sau</p><p className="text-slate-500 text-xs">Phát hiện chuyển động</p></div>
+                                        <span className="text-amber-400 text-xs">Cần kiểm tra</span>
+                                    </div>
+                                    <div className="p-3 bg-slate-800 rounded-lg flex items-center justify-between">
+                                        <div><p className="text-slate-300 text-sm font-medium">Bàn giao ca trực</p><p className="text-slate-500 text-xs">Ca sáng -> Ca chiều</p></div>
+                                        <span className="text-blue-400 text-xs">14:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="order-1 md:order-2 animate-fade-up">
+                            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-6">
+                                <ShieldCheck size={28}/>
+                            </div>
+                            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Quản lý An Ninh & Bảo Vệ Số Hóa</h2>
+                            <p className="text-slate-600 text-lg mb-8 leading-relaxed">
+                                Thay thế sổ sách giấy tờ bằng hệ thống giám sát thời gian thực. Đảm bảo nhân viên bảo vệ thực hiện đúng nhiệm vụ và phản ứng tức thì với sự cố.
+                            </p>
+                            <ul className="space-y-4">
+                                {[
+                                    { title: "Giám sát Tuần tra QR Code", desc: "Định vị GPS và thời gian thực từng điểm quét, chống gian lận tuần tra." },
+                                    { title: "Sổ Sự cố Điện tử", desc: "Ghi nhận vi phạm, mất mát tài sản kèm hình ảnh bằng chứng ngay trên App." },
+                                    { title: "Quản lý Ca trực & Nhân sự", desc: "Phân ca, chấm công và đánh giá hiệu quả làm việc của đội ngũ bảo vệ." },
+                                    { title: "Quản lý Công cụ Hỗ trợ", desc: "Theo dõi cấp phát bộ đàm, đèn pin, tránh thất thoát tài sản." }
+                                ].map((item, idx) => (
+                                    <li key={idx} className="flex gap-4">
+                                        <CheckCircle2 className="text-blue-600 shrink-0 mt-1" size={20}/>
+                                        <div>
+                                            <h4 className="font-bold text-slate-800">{item.title}</h4>
+                                            <p className="text-slate-500 text-sm">{item.desc}</p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- COMPONENT: KEY FEATURE (WASTE) ---
+        const FeatureWaste = () => (
+            <div className="py-20 bg-slate-50 bg-grid-pattern">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="grid md:grid-cols-2 gap-16 items-center">
+                        <div className="animate-fade-up">
+                            <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
+                                <Trash2 size={28}/>
+                            </div>
+                            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Quản lý Rác thải & Tuân thủ Môi trường</h2>
+                            <p className="text-slate-600 text-lg mb-8 leading-relaxed">
+                                Số hóa quy trình thu gom rác thải công nghiệp và nguy hại. Minh bạch hóa khối lượng, chi phí và đảm bảo đầy đủ chứng từ pháp lý (E-Manifest).
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                    <Truck className="text-emerald-600 mb-2" size={24}/>
+                                    <h4 className="font-bold text-slate-800 mb-1">Thu gom Theo Yêu cầu</h4>
+                                    <p className="text-xs text-slate-500">Đặt lịch thu gom qua App, theo dõi xe đến lấy rác.</p>
+                                </div>
+                                <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                    <BarChart3 className="text-emerald-600 mb-2" size={24}/>
+                                    <h4 className="font-bold text-slate-800 mb-1">Minh bạch Trọng lượng</h4>
+                                    <p className="text-xs text-slate-500">Tích hợp cân điện tử, ghi nhận khối lượng chính xác.</p>
+                                </div>
+                                <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                    <FileCheck className="text-emerald-600 mb-2" size={24}/>
+                                    <h4 className="font-bold text-slate-800 mb-1">Chứng từ E-Manifest</h4>
+                                    <p className="text-xs text-slate-500">Lưu trữ biên bản bàn giao và chứng từ xử lý online.</p>
+                                </div>
+                                <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                    <AlertTriangle className="text-emerald-600 mb-2" size={24}/>
+                                    <h4 className="font-bold text-slate-800 mb-1">Phân loại Rác</h4>
+                                    <p className="text-xs text-slate-500">Quản lý riêng biệt rác sinh hoạt, công nghiệp và nguy hại.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="relative">
+                            <div className="absolute -inset-4 bg-emerald-100 rounded-full blur-2xl opacity-50"></div>
+                            <img 
+                                src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&q=80" 
+                                alt="Waste Management" 
+                                className="relative rounded-2xl shadow-2xl border-4 border-white transform rotate-1 hover:rotate-0 transition-transform duration-500"
+                            />
+                            <div className="absolute bottom-6 left-6 right-6 bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-lg border border-white/50">
+                                <div className="flex justify-between items-end">
+                                    <div>
+                                        <p className="text-xs text-slate-500 uppercase font-bold">Tổng rác thải tháng này</p>
+                                        <p className="text-3xl font-bold text-slate-800">45.2 <span className="text-sm font-normal text-slate-500">Tấn</span></p>
+                                    </div>
+                                    <div className="h-10 w-24 bg-emerald-100 rounded flex items-center justify-center">
+                                        <span className="text-emerald-700 text-xs font-bold">+12% vs T trước</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- COMPONENT: FUTURE MODULES ---
+        const FutureModules = () => (
+            <div className="py-20 bg-white border-t border-slate-100">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="text-center max-w-3xl mx-auto mb-16 animate-fade-up">
+                        <span className="text-indigo-600 font-bold tracking-wider uppercase text-sm">Hệ sinh thái mở rộng</span>
+                        <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mt-2">Sẵn sàng cho Tương lai</h2>
+                        <p className="text-slate-500 mt-4 text-lg">
+                            Nền tảng của chúng tôi được thiết kế dạng module. Bạn có thể kích hoạt thêm các tính năng nâng cao bất cứ khi nào doanh nghiệp có nhu cầu.
+                        </p>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {[
+                            { icon: Utensils, title: "Quản lý Căn tin", desc: "Đặt suất ăn, kiểm soát khẩu phần và thanh toán không dùng tiền mặt.", color: "orange" },
+                            { icon: Car, title: "Bãi xe Thông minh", desc: "Kiểm soát xe ra vào tự động bằng AI (LPR), thu phí minh bạch.", color: "blue" },
+                            { icon: ScanFace, title: "Kiểm soát Ra vào", desc: "Chấm công khuôn mặt (FaceID), kiểm soát cửa từ cho khu vực hạn chế.", color: "indigo" },
+                            { icon: AlertTriangle, title: "Quản lý Sự cố", desc: "Hệ thống báo cáo và quy trình xử lý sự cố kỹ thuật số hóa.", color: "red" },
+                        ].map((mod, idx) => (
+                            <div key={idx} className="group p-6 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-xl transition-all duration-300 bg-slate-50 hover:bg-white cursor-default">
+                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors group-hover:scale-110 duration-300 bg-${mod.color}-100 text-${mod.color}-600`}>
+                                    <mod.icon size={24}/>
+                                </div>
+                                <h3 className="font-bold text-lg text-slate-800 mb-2">{mod.title}</h3>
+                                <p className="text-sm text-slate-500">{mod.desc}</p>
+                                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-slate-400 uppercase tracking-wide">
+                                    <Plus size={12} className="mr-1"/> Module Mở rộng
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- COMPONENT: CTA FOOTER ---
+        const Footer = () => (
+            <div className="bg-slate-900 text-white py-16 border-t border-slate-800">
+                <div className="max-w-4xl mx-auto px-6 text-center">
+                    <h2 className="text-3xl font-bold mb-6">Bắt đầu chuyển đổi số nhà máy của bạn ngay hôm nay</h2>
+                    <p className="text-slate-400 mb-10 text-lg">
+                        Chúng tôi cung cấp giải pháp linh hoạt, chỉ thanh toán cho những gì bạn sử dụng. 
+                        Đội ngũ kỹ thuật hỗ trợ 24/7.
+                    </p>
+                    <div className="flex flex-col sm:flex-row justify-center gap-4">
+                        <button className="px-8 py-4 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition-colors">
+                            Liên hệ Tư vấn
+                        </button>
+                        <button className="px-8 py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-colors">
+                            Yêu cầu Demo Trực tiếp
+                        </button>
+                    </div>
+                    <p className="mt-12 text-sm text-slate-600">© 2024 Smart EcoSystem for Industry. All rights reserved.</p>
+                </div>
+            </div>
+        );
+
+        // --- MAIN APP RENDER ---
+        function App() {
+            return (
+                <div className="min-h-screen">
+                    <Hero />
+                    <FeatureSecurity />
+                    <FeatureWaste />
+                    <FutureModules />
+                    <Footer />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
