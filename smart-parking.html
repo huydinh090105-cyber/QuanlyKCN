@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking & Access Control Ecosystem - Project Intro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM (Production) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        /* Custom Animations */
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0px); } }
+        
+        .animate-fade-up { animation: fadeUp 0.8s ease-out forwards; opacity: 0; transform: translateY(30px); }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+        .tech-grid {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- INLINE ICONS SYSTEM (NO EXTERNAL DEPENDENCY) ---
+        const IconBase = ({ children, className, size = 24, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                {children}
+            </svg>
+        );
+
+        const Icons = {
+            Car: (p) => <IconBase {...p}><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17h2"/><path d="M15 17h2"/></IconBase>,
+            ShieldCheck: (p) => <IconBase {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></IconBase>,
+            Cloud: (p) => <IconBase {...p}><path d="M17.5 19c0-1.7-1.3-3-3-3h-1.1c-.2-3.4-3.1-6-6.4-6C3.8 10 .8 13.2 1.2 17c.2 2.2 2 4 4.2 4H17c2.2 0 4-1.8 4-4a4 4 0 0 0-4-4"/></IconBase>,
+            Server: (p) => <IconBase {...p}><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></IconBase>,
+            WifiOff: (p) => <IconBase {...p}><line x1="2" x2="22" y1="2" y2="22"/><path d="M8.5 8.5A6 6 0 0 1 19 14"/><path d="M22 10a10 10 0 0 0-14.4-1.6"/><path d="M6 14a6 6 0 0 0 1.2 3.6"/><path d="M2 10a10 10 0 0 0 5.4 9"/><line x1="12" x2="12.01" y1="20" y2="20"/></IconBase>,
+            Zap: (p) => <IconBase {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>,
+            Layers: (p) => <IconBase {...p}><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></IconBase>,
+            Database: (p) => <IconBase {...p}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></IconBase>,
+            Home: (p) => <IconBase {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></IconBase>,
+            Factory: (p) => <IconBase {...p}><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></IconBase>,
+            ShoppingBag: (p) => <IconBase {...p}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></IconBase>,
+            Smartphone: (p) => <IconBase {...p}><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></IconBase>,
+            ArrowRight: (p) => <IconBase {...p}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>
+        };
+
+        const { Car, ShieldCheck, Cloud, Server, WifiOff, Zap, Layers, Database, Home, Factory, ShoppingBag, Smartphone, ArrowRight } = Icons;
+
+        // --- SECTION: HERO ---
+        const Hero = () => (
+            <div className="relative bg-slate-900 text-white pt-24 pb-32 overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-full opacity-10">
+                    <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop')] bg-cover bg-center"></div>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 to-slate-900"></div>
+                
+                <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-sm font-semibold mb-8 animate-fade-up">
+                        <Layers size={16} /> Phiên bản 5.0 - Ecosystem Ready
+                    </div>
+                    <h1 className="text-4xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight animate-fade-up delay-100">
+                        Hệ Sinh Thái Quản Lý <br/>
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-400 to-cyan-400">Không Giới Hạn</span>
+                    </h1>
+                    <p className="text-xl text-slate-300 max-w-3xl mx-auto mb-12 leading-relaxed animate-fade-up delay-200">
+                        Không chỉ là bãi xe hay kiểm soát cửa. Chúng tôi xây dựng nền tảng 
+                        <span className="text-white font-bold"> "Smart Ecosystem"</span> thống nhất, 
+                        với khả năng vận hành bền bỉ (Zero Downtime) và mở rộng linh hoạt cho mọi loại hình Bất động sản.
+                    </p>
+                    <div className="flex flex-col sm:flex-row justify-center gap-4 animate-fade-up delay-300">
+                        <button className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold transition-all shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2">
+                            Khám phá Demo <ArrowRight size={20}/>
+                        </button>
+                        <button className="px-8 py-4 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-xl font-bold transition-all backdrop-blur-sm">
+                            Xem Kiến trúc Kỹ thuật
+                        </button>
+                    </div>
+                </div>
+
+                {/* Floating Elements Background Effect */}
+                <div className="absolute top-1/4 left-10 opacity-20 animate-float delay-100 hidden md:block">
+                    <Car size={64} className="text-indigo-400" />
+                </div>
+                <div className="absolute bottom-1/4 right-10 opacity-20 animate-float hidden md:block">
+                    <ShieldCheck size={64} className="text-emerald-400" />
+                </div>
+            </div>
+        );
+
+        // --- SECTION: CORE VALUES (THE "WHY") ---
+        const CoreValues = () => (
+            <div className="py-24 bg-white">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="text-center mb-16">
+                        <h2 className="text-3xl font-bold text-slate-900">Tại sao chọn Hệ sinh thái này?</h2>
+                        <p className="text-slate-500 mt-4">Giải quyết triệt để các "nỗi đau" của hệ thống truyền thống</p>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {/* Value 1 */}
+                        <div className="group p-8 rounded-2xl bg-slate-50 border border-slate-100 hover:border-indigo-100 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300">
+                            <div className="w-14 h-14 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 transition-transform">
+                                <WifiOff size={32} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-3">Offline-First & Zero Downtime</h3>
+                            <p className="text-slate-600 leading-relaxed">
+                                Hệ thống vẫn hoạt động 100% chức năng tại trạm (Local) ngay cả khi mất Internet. Dữ liệu tự động đồng bộ (P2P Sync) khi có mạng trở lại. Không gián đoạn vận hành.
+                            </p>
+                        </div>
+
+                        {/* Value 2 */}
+                        <div className="group p-8 rounded-2xl bg-slate-50 border border-slate-100 hover:border-indigo-100 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300">
+                            <div className="w-14 h-14 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
+                                <Layers size={32} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-3">Kiến trúc 3 Lớp Bền vững</h3>
+                            <p className="text-slate-600 leading-relaxed">
+                                Mô hình <strong>Cloud - Edge (Master) - Client</strong> giúp cân bằng tải và đảm bảo an toàn dữ liệu. Edge Server xử lý tức thì, Cloud Server quản lý tập trung.
+                            </p>
+                        </div>
+
+                        {/* Value 3 */}
+                        <div className="group p-8 rounded-2xl bg-slate-50 border border-slate-100 hover:border-indigo-100 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300">
+                            <div className="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 mb-6 group-hover:scale-110 transition-transform">
+                                <Database size={32} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-3">Dữ liệu Tập trung (Multi-tenant)</h3>
+                            <p className="text-slate-600 leading-relaxed">
+                                Một nền tảng duy nhất quản lý nhiều dự án (Chung cư, TTTM, Nhà máy). Dễ dàng triển khai, nâng cấp và báo cáo tổng hợp cho Tập đoàn.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- SECTION: EXPANSION & SCALABILITY ---
+        const EcosystemExpansion = () => (
+            <div className="py-24 bg-slate-900 text-white relative overflow-hidden">
+                 <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+                 <div className="max-w-7xl mx-auto px-6 relative z-10">
+                    <div className="flex flex-col md:flex-row items-center justify-between mb-16 gap-8">
+                        <div>
+                            <span className="text-indigo-400 font-bold tracking-wider uppercase text-sm">Hệ sinh thái Mở rộng</span>
+                            <h2 className="text-3xl md:text-5xl font-bold mt-2 leading-tight">Từ Bãi xe Thông minh...<br/>Đến Đô thị Thông minh</h2>
+                        </div>
+                        <p className="text-slate-400 max-w-md text-lg">
+                            Khởi đầu bằng việc kiểm soát ra vào, chúng tôi mở rộng sang quản lý toàn diện đời sống và vận hành công nghiệp.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {/* Module 1: Parking (Core) */}
+                        <div className="bg-slate-800/50 backdrop-blur border border-slate-700 p-6 rounded-2xl hover:bg-slate-800 transition-colors">
+                            <div className="w-12 h-12 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center mb-4">
+                                <Car size={24}/>
+                            </div>
+                            <h4 className="text-xl font-bold mb-2">Smart Parking</h4>
+                            <p className="text-slate-400 text-sm mb-4">Nhận diện biển số (LPR), tính phí linh hoạt, kiểm soát barrier tự động.</p>
+                            <span className="text-xs font-bold text-blue-400 px-2 py-1 bg-blue-400/10 rounded">Nền tảng cốt lõi</span>
+                        </div>
+
+                        {/* Module 2: Living */}
+                        <div className="bg-slate-800/50 backdrop-blur border border-slate-700 p-6 rounded-2xl hover:bg-slate-800 transition-colors">
+                            <div className="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center mb-4">
+                                <Home size={24}/>
+                            </div>
+                            <h4 className="text-xl font-bold mb-2">Smart Living</h4>
+                            <p className="text-slate-400 text-sm mb-4">App cư dân, mời khách QR Code, đặt chỗ tiện ích, thanh toán hóa đơn.</p>
+                            <span className="text-xs font-bold text-emerald-400 px-2 py-1 bg-emerald-400/10 rounded">Mở rộng BĐS</span>
+                        </div>
+
+                         {/* Module 3: Industrial */}
+                         <div className="bg-slate-800/50 backdrop-blur border border-slate-700 p-6 rounded-2xl hover:bg-slate-800 transition-colors">
+                            <div className="w-12 h-12 bg-orange-500/20 text-orange-400 rounded-xl flex items-center justify-center mb-4">
+                                <Factory size={24}/>
+                            </div>
+                            <h4 className="text-xl font-bold mb-2">Smart Industrial</h4>
+                            <p className="text-slate-400 text-sm mb-4">Kiểm soát công nhân, suất ăn căn tin, an ninh tuần tra, rác thải.</p>
+                            <span className="text-xs font-bold text-orange-400 px-2 py-1 bg-orange-400/10 rounded">Mở rộng KCN</span>
+                        </div>
+
+                         {/* Module 4: Commercial */}
+                         <div className="bg-slate-800/50 backdrop-blur border border-slate-700 p-6 rounded-2xl hover:bg-slate-800 transition-colors">
+                            <div className="w-12 h-12 bg-purple-500/20 text-purple-400 rounded-xl flex items-center justify-center mb-4">
+                                <ShoppingBag size={24}/>
+                            </div>
+                            <h4 className="text-xl font-bold mb-2">Smart Commercial</h4>
+                            <p className="text-slate-400 text-sm mb-4">Quản lý gian hàng (Tenant), voucher điện tử, giao nhận hàng hóa.</p>
+                            <span className="text-xs font-bold text-purple-400 px-2 py-1 bg-purple-400/10 rounded">Mở rộng TTTM</span>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+        );
+
+        // --- SECTION: TECH STACK VISUAL ---
+        const TechStack = () => (
+            <div className="py-20 bg-slate-50 border-b border-slate-200">
+                <div className="max-w-7xl mx-auto px-6 text-center">
+                     <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-10">Được xây dựng trên nền tảng công nghệ hiện đại nhất</p>
+                     <div className="flex flex-wrap justify-center gap-4 md:gap-12 opacity-70 grayscale hover:grayscale-0 transition-all duration-500">
+                        {['NestJS (Microservices)', 'PostgreSQL (JSONB)', 'ReactJS (Web)', '.NET MAUI (Mobile)', '.NET 8 (Core Client)', 'Docker & K8s'].map((tech, i) => (
+                            <div key={i} className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-slate-200 shadow-sm font-bold text-slate-700">
+                                {tech}
+                            </div>
+                        ))}
+                     </div>
+                </div>
+            </div>
+        );
+
+        // --- FOOTER ---
+        const Footer = () => (
+            <footer className="bg-white py-12 border-t border-slate-100">
+                <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div className="flex items-center gap-2 font-bold text-xl text-slate-900">
+                        <ShieldCheck className="text-indigo-600" /> SECURE<span className="text-indigo-600">SYS</span>
+                    </div>
+                    <p className="text-slate-500 text-sm">© 2024 Smart Ecosystem Project. Sẵn sàng triển khai.</p>
+                    <div className="flex gap-4">
+                        <a href="#" className="text-slate-400 hover:text-indigo-600 transition-colors">Liên hệ</a>
+                        <a href="#" className="text-slate-400 hover:text-indigo-600 transition-colors">Tài liệu</a>
+                        <a href="#" className="text-slate-400 hover:text-indigo-600 transition-colors">Demo</a>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        function App() {
+            return (
+                <div className="min-h-screen font-sans">
+                    <Hero />
+                    <CoreValues />
+                    <EcosystemExpansion />
+                    <TechStack />
+                    <Footer />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
